@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Impresiones Agus - Gestión</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#e53e3e">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @media print {
+            body * { visibility: hidden; }
+            #seccion-boleta-print, #seccion-boleta-print * { visibility: visible; }
+            #seccion-boleta-print { position: absolute; left: 0; top: 0; width: 100%; }
+            .no-print { display: none !important; }
+        }
+        .active-tab { border-bottom: 4px solid #e53e3e; color: #e53e3e; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans pb-20">
+
+    <header class="bg-slate-900 text-white p-4 sticky top-0 z-50 flex items-center justify-between shadow-md no-print">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full border-2 border-red-600 flex items-center justify-center bg-white font-bold text-black text-xs text-center">
+                <span class="text-red-600 font-black">Agus</span>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold tracking-wider">IMPRESIONES AGUS</h1>
+                <p class="text-xs text-gray-400">Panel de Control</p>
+            </div>
+        </div>
+        <div class="text-right">
+            <span id="resumen-rapido-ventas" class="text-green-400 font-bold text-sm">$0</span>
+        </div>
+    </header>
+
+    <main class="max-w-md mx-auto p-4 no-print">
+
+        <section id="tab-reportes" class="tab-content space-y-4">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+                <h2 class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-3">Balance Mensual</h2>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-red-50 p-3 rounded-xl border border-red-100">
+                        <span class="text-xs text-red-600 block">Total Invertido</span>
+                        <span id="rep-invertido" class="text-xl font-bold text-red-700">$0</span>
+                    </div>
+                    <div class="bg-green-50 p-3 rounded-xl border border-green-100">
+                        <span class="text-xs text-green-600 block">Total Generado</span>
+                        <span id="rep-generado" class="text-xl font-bold text-green-700">$0</span>
+                    </div>
+                </div>
+                <div class="mt-4 pt-4 border-t border-gray-100 flex justify-between items-center">
+                    <span class="text-sm font-medium text-gray-600">Ganancia Neta:</span>
+                    <span id="rep-ganancia" class="text-lg font-black text-slate-900">$0</span>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+                <h3 class="font-bold text-sm mb-3 flex items-center gap-2 text-slate-800">
+                    <i data-lucide="trending-up" class="w-4 h-4 text-emerald-500"></i> Ventas Mensuales Registradas
+                </h3>
+                <div id="lista-ventas-mensuales" class="space-y-2 max-h-60 overflow-y-auto text-sm">
+                    </div>
+            </div>
+        </section>
+
+        <section id="tab-inventario" class="tab-content space-y-4 hidden">
+            <button onclick="abrirModalProducto()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold p-3 rounded-xl flex items-center justify-center gap-2 shadow-sm transition">
+                <i data-lucide="plus-circle" class="w-5 h-5"></i> Agregar Producto
+            </button>
+
+            <div id="lista-productos" class="grid grid-cols-1 gap-3">
+                </div>
+        </section>
+
+        <section id="tab-ventas" class="tab-content space-y-4 hidden">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-200 space-y-3">
+                <h3 class="font-bold text-sm text-slate-800">1. Seleccionar Productos</h3>
+                <div id="selector-productos-venta" class="space-y-2 max-h-48 overflow-y-auto border p-2 rounded-xl bg-gray-50">
+                    </div>
+                
+                <div id="productos-seleccionados-detalle" class="space-y-2 pt-2">
+                    </div>
+
+                <div class="pt-3 border-t space-y-2">
+                    <label class="flex items-center justify-between text-sm p-2 bg-gray-50 rounded-lg cursor-pointer">
+                        <span class="font-medium text-gray-700 flex items-center gap-1">
+                            <i data-lucide="percent" class="w-4 h-4 text-red-500"></i> Aplicar IVA (19%)
+                        </span>
+                        <input type="checkbox" id="switch-iva" onchange="calcularTotalVenta()" class="w-5 h-5 accent-red-600">
+                    </label>
+                </div>
+
+                <div class="p-3 bg-slate-900 text-white rounded-xl flex justify-between items-center font-bold">
+                    <span>Total de la Venta:</span>
+                    <span id="total-venta-calculado" class="text-xl text-green-400">$0</span>
+                </div>
+
+                <button onclick="procesarVentaYImprimir()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold p-3 rounded-xl flex items-center justify-center gap-2 shadow-sm transition">
+                    <i data-lucide="printer" class="w-5 h-5"></i> Generar Boleta e Imprimir
+                </button>
+            </div>
+        </section>
+
+        <section id="tab-config" class="tab-content space-y-4 hidden">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 text-center space-y-4">
+                <h3 class="font-bold text-base text-slate-800">Seguridad y Respaldo</h3>
+                <p class="text-xs text-gray-500">Descarga tu archivo de copia de seguridad para no perder tus datos si cambias de celular.</p>
+                
+                <button onclick="exportarDatos()" class="w-full bg-slate-800 hover:bg-slate-950 text-white text-sm font-bold p-3 rounded-xl flex items-center justify-center gap-2 transition">
+                    <i data-lucide="download" class="w-4 h-4"></i> Exportar Respaldo (.JSON)
+                </button>
+
+                <label class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-bold p-3 rounded-xl flex items-center justify-center gap-2 border border-dashed border-gray-300 cursor-pointer transition">
+                    <i data-lucide="upload" class="w-4 h-4"></i> Importar Respaldo (.JSON)
+                    <input type="file" id="import-file" accept=".json" onchange="importarDatos(event)" class="hidden">
+                </label>
+
+                <hr class="border-gray-100">
+
+                <button onclick="exportarCatalogoPDF()" class="w-full bg-red-600 hover:bg-red-700 text-white text-sm font-bold p-3 rounded-xl flex items-center justify-center gap-2 transition">
+                    <i data-lucide="file-text" class="w-4 h-4"></i> Descargar Catálogo en PDF
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 py-2 flex justify-around items-center shadow-lg no-print z-50 max-w-md mx-auto">
+        <button onclick="cambiarTab('reportes')" class="tab-btn flex flex-col items-center text-gray-400 active-tab px-3 py-1" id="btn-reportes">
+            <i data-lucide="bar-chart-3" class="w-5 h-5"></i><span class="text-[10px] mt-1 font-bold">Reportes</span>
+        </button>
+        <button onclick="cambiarTab('inventario')" class="tab-btn flex flex-col items-center text-gray-400 px-3 py-1" id="btn-inventario">
+            <i data-lucide="boxes" class="w-5 h-5"></i><span class="text-[10px] mt-1 font-bold">Inventario</span>
+        </button>
+        <button onclick="cambiarTab('ventas')" class="tab-btn flex flex-col items-center text-gray-400 px-3 py-1" id="btn-ventas">
+            <i data-lucide="shopping-cart" class="w-5 h-5"></i><span class="text-[10px] mt-1 font-bold">Venta/Boleta</span>
+        </button>
+        <button onclick="cambiarTab('config')" class="tab-btn flex flex-col items-center text-gray-400 px-3 py-1" id="btn-config">
+            <i data-lucide="settings" class="w-5 h-5"></i><span class="text-[10px] mt-1 font-bold">Respaldo</span>
+        </button>
+    </nav>
+
+    <div id="modal-producto" class="fixed inset-0 bg-black/50 items-center justify-center p-4 hidden z-50 no-print">
+        <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-xl">
+            <h3 class="font-bold text-lg text-slate-900" id="modal-titulo">Nuevo Producto</h3>
+            <div class="space-y-3 text-sm">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">Nombre del Producto</label>
+                    <input type="text" id="p-nombre" class="w-full border p-2 rounded-lg focus:ring-2 focus:ring-red-500 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1">Costo ($)</label>
+                        <input type="number" id="p-costo" class="w-full border p-2 rounded-lg focus:ring-2 focus:ring-red-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1">Precio Venta ($)</label>
+                        <input type="number" id="p-precio" class="w-full border p-2 rounded-lg focus:ring-2 focus:ring-red-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">Stock Inicial</label>
+                    <input type="number" id="p-stock" class="w-full border p-2 rounded-lg focus:ring-2 focus:ring-red-500 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1">Foto 1</label>
+                        <input type="file" id="p-foto1" accept="image/*" class="w-full text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1">Foto 2</label>
+                        <input type="file" id="p-foto2" accept="image/*" class="w-full text-xs">
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button onclick="cerrarModalProducto()" class="flex-1 bg-gray-200 text-gray-700 p-2 rounded-xl font-bold text-sm">Cancelar</button>
+                <button onclick="saveProduct()" class="flex-1 bg-red-600 text-white p-2 rounded-xl font-bold text-sm">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="seccion-boleta-print" class="hidden p-8 bg-white text-black font-mono text-sm max-w-sm mx-auto border border-gray-300">
+        <div style="text-align: center; margin-bottom: 15px;">
+            <div style="border: 4px solid red; border-radius: 50%; width: 70px; height: 70px; display: inline-block; line-height: 60px; font-size: 16px; font-weight: bold; color: black;">AGUS</div>
+            <h2 style="font-size: 18px; margin: 5px 0 0 0; font-weight: bold; letter-spacing: 1px;">IMPRESIONES AGUS</h2>
+            <p style="font-size: 11px; margin: 2px 0;">Giro: Servicios de Impresión y Diseño</p>
+        </div>
+        <div style="font-size: 11px; border-bottom: 1px dashed black; padding-bottom: 10px; margin-bottom: 10px; line-height: 1.4;">
+            <strong>Contribuyente:</strong> Victoria Contreras Perez<br>
+            <strong>RUT:</strong> 18.652.070-K<br>
+            <strong>Dirección:</strong> Av. Estacion 118, Nacimiento<br>
+            <strong>Email:</strong> impresionesagu16@gmail.com<br>
+            <strong>Fono:</strong> +56990058748<br>
+            <strong>Fecha:</strong> <span id="boleta-fecha"></span>
+        </div>
+        <table style="width: 100%; font-size: 11px; border-collapse: collapse; text-align: left;">
+            <thead>
+                <tr style="border-bottom: 1px solid black;">
+                    <th>Cant.</th>
+                    <th>Producto</th>
+                    <th style="text-align: right;">Total</th>
+                </tr>
+            </thead>
+            <tbody id="boleta-items-rows">
+                </tbody>
+        </table>
+        <div style="border-top: 1px dashed black; margin-top: 10px; padding-top: 5px; font-size: 12px; text-align: right; line-height: 1.5;">
+            <div>Subtotal: <span id="boleta-subtotal">$0</span></div>
+            <div id="boleta-iva-row">IVA (19%): <span id="boleta-iva">$0</span></div>
+            <div style="font-size: 14px; font-weight: bold;">TOTAL: <span id="boleta-total">$0</span></div>
+        </div>
+        <div style="text-align: center; margin-top: 25px; font-size: 10px;">
+            ¡Gracias por apoyar mi emprendimiento!<br>Impresiones Agus - Nacimiento
+        </div>
+    </div>
+
+    <script>
+        // Registrar Service Worker para soporte PWA Offline
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(err => console.log("SW error", err));
+        }
+
+        // Estado Global de la App
+        let db = {
+            productos: [],
+            ventas: []
+        };
+
+        // Cargar Base de datos local
+        if(localStorage.getItem('impresiones_agus_db')) {
+            db = JSON.parse(localStorage.getItem('impresiones_agus_db'));
+        }
+
+        function guardarEnLocalStorage() {
+            localStorage.setItem('impresiones_agus_db', JSON.stringify(db));
+            renderizarTodo();
+        }
+
+        // Cambio de pestañas (Tabs)
+        function cambiarTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active-tab'));
+            
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            document.getElementById(`btn-${tabName}`).classList.add('active-tab');
+        }
+
+        // Abrir y cerrar Modal de productos
+        function abrirModalProducto() {
+            document.getElementById('modal-producto').classList.remove('hidden');
+            document.getElementById('modal-producto').classList.add('flex');
+        }
+        function cerrarModalProducto() {
+            document.getElementById('modal-producto').classList.add('hidden');
+            document.getElementById('modal-producto').classList.remove('flex');
+            // Limpiar campos
+            document.getElementById('p-nombre').value = '';
+            document.getElementById('p-costo').value = '';
+            document.getElementById('p-precio').value = '';
+            document.getElementById('p-stock').value = '';
+            document.getElementById('p-foto1').value = '';
+            document.getElementById('p-foto2').value = '';
+        }
+
+        // Compresor de fotos inteligente (Evita que colapse el almacenamiento)
+        function procesarImagen(fileInput, callback) {
+            const file = fileInput.files[0];
+            if (!file) return callback('');
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_WIDTH = 300; // Resolución compacta ideal para móviles
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > MAX_WIDTH) {
+                        height *= MAX_WIDTH / width;
+                        width = MAX_WIDTH;
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    callback(canvas.toDataURL('image/jpeg', 0.7)); // Comprimir al 70% calidad
+                }
+                img.src = e.target.result;
+            }
+            reader.readAsDataURL(file);
+        }
+
+        // Función Solicitada: saveProduct (Guardar en Inventario)
+        function saveProduct() {
+            const nombre = document.getElementById('p-nombre').value.trim();
+            const costo = parseFloat(document.getElementById('p-costo').value) || 0;
+            const precio = parseFloat(document.getElementById('p-precio').value) || 0;
+            const stock = parseInt(document.getElementById('p-stock').value) || 0;
+
+            if(!nombre) return alert('Por favor, ingresa el nombre del producto.');
+
+            procesarImagen(document.getElementById('p-foto1'), function(foto1Base64) {
+                procesarImagen(document.getElementById('p-foto2'), function(foto2Base64) {
+                    
+                    const nuevoProducto = {
+                        id: Date.now().toString(),
+                        nombre: nombre,
+                        costo: costo,
+                        precio: precio,
+                        stock: stock,
+                        foto1: foto1Base64 || 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&q=80&w=200',
+                        foto2: foto2Base64 || ''
+                    };
+
+                    db.productos.push(nuevoProducto);
+                    guardarEnLocalStorage();
+                    cerrarModalProducto();
+                });
+            });
+        }
+
+        function borrarProducto(id) {
+            if(confirm('¿Seguro que deseas eliminar este producto del inventario?')) {
+                db.productos = db.productos.filter(p => p.id !== id);
+                guardarEnLocalStorage();
+            }
+        }
+
+        // Renderizado Dinámico de Pantallas
+        function renderizarTodo() {
+            lucide.createIcons(); // Recargar iconos
+
+            // --- PANTALLA REPORTES ---
+            let totalInvertido = 0;
+            let totalGenerado = 0;
+
+            db.productos.forEach(p => {
+                totalInvertido += (p.costo * p.stock);
+            });
+            db.ventas.forEach(v => {
+                totalGenerado += v.total;
+            });
+
+            document.getElementById('rep-invertido').innerText = `$${totalInvertido.toLocaleString('es-CL')}`;
+            document.getElementById('rep-generado').innerText = `$${totalGenerado.toLocaleString('es-CL')}`;
+            document.getElementById('resumen-rapido-ventas').innerText = `$${totalGenerado.toLocaleString('es-CL')}`;
+            document.getElementById('rep-ganancia').innerText = `$${(totalGenerado - (db.ventas.reduce((acc, current) => acc + current.costoTotal, 0))).toLocaleString('es-CL')}`;
+
+            const listaVentas = document.getElementById('lista-ventas-mensuales');
+            listaVentas.innerHTML = '';
+            if(db.ventas.length === 0) {
+                listaVentas.innerHTML = `<p class="text-gray-400 text-center py-4 text-xs">No hay ventas registradas este mes.</p>`;
+            } else {
+                db.ventas.slice().reverse().forEach(v => {
+                    listaVentas.innerHTML += `
+                        <div class="flex justify-between items-center bg-gray-50 p-2 rounded-lg border border-gray-100">
+                            <div>
+                                <span class="font-bold block text-xs text-slate-800">${v.fecha.split('T')[0]}</span>
+                                <span class="text-[11px] text-gray-500">${v.itemsDesc}</span>
+                            </div>
+                            <span class="text-emerald-600 font-bold font-mono">+$${v.total.toLocaleString('es-CL')}</span>
+                        </div>
+                    `;
+                });
+            }
+
+            // --- PANTALLA INVENTARIO ---
+            const listaProd = document.getElementById('lista-productos');
+            listaProd.innerHTML = '';
+            if(db.productos.length === 0) {
+                listaProd.innerHTML = `<p class="text-gray-400 text-center py-8 text-sm">El inventario está vacío. Agrega tu primer producto.</p>`;
+            } else {
+                db.productos.forEach(p => {
+                    listaProd.innerHTML += `
+                        <div class="bg-white p-3 rounded-2xl shadow-sm border border-gray-200 flex gap-3 relative">
+                            <div class="flex flex-col gap-1">
+                                <img src="${p.foto1}" class="w-16 h-16 object-cover rounded-xl border border-gray-100 bg-gray-50">
+                                ${p.foto2 ? `<img src="${p.foto2}" class="w-16 h-16 object-cover rounded-xl border border-gray-100 bg-gray-50">` : ''}
+                            </div>
+                            <div class="flex-1 space-y-1">
+                                <h4 class="font-bold text-sm text-slate-900">${p.nombre}</h4>
+                                <div class="text-xs text-gray-500 space-y-0.5">
+                                    <p>Precio Venta: <span class="text-slate-800 font-bold font-mono">$${p.precio.toLocaleString('es-CL')}</span></p>
+                                    <p>Costo: <span class="font-mono">$${p.costo.toLocaleString('es-CL')}</span></p>
+                                    <p>Stock: <span class="${p.stock <= 3 ? 'text-red-600 font-black' : 'text-slate-700 font-bold'}">${p.stock} unidades</span></p>
+                                </div>
+                            </div>
+                            <button onclick="borrarProducto('${p.id}')" class="absolute top-2 right-2 text-gray-300 hover:text-red-500 p-1">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    `;
+                });
+            }
+
+            // --- PANTALLA SELECTOR DE PRODUCTOS PARA VENTA ---
+            const selectorVenta = document.getElementById('selector-productos-venta');
+            selectorVenta.innerHTML = '';
+            if(db.productos.length === 0) {
+                selectorVenta.innerHTML = `<p class="text-xs text-gray-400 p-2">Sin productos disponibles.</p>`;
+            } else {
+                db.productos.forEach(p => {
+                    selectorVenta.innerHTML += `
+                        <label class="flex items-center gap-2 text-xs font-medium p-1 hover:bg-white rounded cursor-pointer">
+                            <input type="checkbox" value="${p.id}" class="chk-venta accent-red-600 w-4 h-4" onchange="actualizarCamposCantidadVenta()">
+                            <span>${p.nombre} (Stock: ${p.stock})</span>
+                        </label>
+                    `;
+                });
+            }
+            lucide.createIcons();
+        }
+
+        // Lógica de Venta e Inclusión de cantidades
+        function actualizarCamposCantidadVenta() {
+            const contenedorDetalle = document.getElementById('productos-seleccionados-detalle');
+            const seleccionados = Array.from(document.querySelectorAll('.chk-venta:checked')).map(el => el.value);
+            
+            // Mantener valores previos de los inputs si ya estaban escritos
+            const valoresPrevios = {};
+            document.querySelectorAll('.input-cant-venta').forEach(inp => {
+                valoresPrevios[inp.dataset.id] = inp.value;
+            });
+
+            contenedorDetalle.innerHTML = '';
+
+            seleccionados.forEach(id => {
+                const prod = db.productos.find(p => p.id === id);
+                const cantPrevia = valoresPrevios[id] || 1;
+                contenedorDetalle.innerHTML += `
+                    <div class="flex items-center justify-between text-xs bg-gray-50 p-2 rounded-xl border border-gray-100">
+                        <span class="font-bold text-gray-700 truncate max-w-[180px]">${prod.nombre}</span>
+                        <div class="flex items-center gap-2">
+                            <span>Cant:</span>
+                            <input type="number" min="1" max="${prod.stock}" data-id="${prod.id}" value="${cantPrevia}" onchange="calcularTotalVenta()" class="input-cant-venta w-14 border p-1 rounded text-center bg-white font-bold">
+                        </div>
+                    </div>
+                `;
+            });
+            calcularTotalVenta();
+        }
+
+        let totalActualVentaGlobal = 0;
+        let costoTotalVentaGlobal = 0;
+
+        function calcularTotalVenta() {
+            let subtotal = 0;
+            costoTotalVentaGlobal = 0;
+
+            document.querySelectorAll('.input-cant-venta').forEach(inp => {
+                const id = inp.dataset.id;
+                const cantidad = parseInt(inp.value) || 0;
+                const prod = db.productos.find(p => p.id === id);
+                if (prod) {
+                    subtotal += (prod.precio * cantidad);
+                    costoTotalVentaGlobal += (prod.costo * cantidad);
+                }
+            });
+
+            const aplicarIva = document.getElementById('switch-iva').checked;
+            let total = subtotal;
+            if (aplicarIva) {
+                total = subtotal * 1.19;
+            }
+
+            totalActualVentaGlobal = Math.round(total);
+            document.getElementById('total-venta-calculado').innerText = `$${totalActualVentaGlobal.toLocaleString('es-CL')}`;
+        }
+
+        // Procesar Venta, Descontar Stock e Imprimir Boleta
+        function procesarVentaYImprimir() {
+            const inputsCant = document.querySelectorAll('.input-cant-venta');
+            if (inputsCant.length === 0) return alert('Por favor, selecciona al menos un producto para vender.');
+
+            let descripciones = [];
+            let rowsHtml = '';
+            let subtotalCalculado = 0;
+
+            // Validar stocks antes de confirmar nada
+            for (let inp of inputsCant) {
+                const id = inp.dataset.id;
+                const cantidad = parseInt(inp.value) || 0;
+                const prod = db.productos.find(p => p.id === id);
+
+                if (cantidad > prod.stock) {
+                    return alert(`¡Error! No tienes stock suficiente de "${prod.nombre}". Disponible: ${prod.stock}`);
+                }
+            }
+
+            // Descontar del inventario y preparar boleta
+            inputsCant.forEach(inp => {
+                const id = inp.dataset.id;
+                const cantidad = parseInt(inp.value) || 0;
+                const prod = db.productos.find(p => p.id === id);
+
+                prod.stock -= cantidad; // Descuento automático de stock solicitado
+                descripciones.push(`${cantidad}x ${prod.nombre}`);
+
+                let itemTotal = prod.precio * cantidad;
+                subtotalCalculated = subtotalCalculado += itemTotal;
+
+                rowsHtml += `
+                    <tr style="border-bottom: 1px solid #eee;">
+                        <td style="padding: 5px 0;">${cantidad}</td>
+                        <td style="padding: 5px 0;">${prod.nombre}</td>
+                        <td style="padding: 5px 0; text-align: right;">$${itemTotal.toLocaleString('es-CL')}</td>
+                    </tr>
+                `;
+            });
+
+            // Registrar venta en historial financiero
+            const nuevaVenta = {
+                id: Date.now().toString(),
+                fecha: new Date().toISOString(),
+                total: totalActualVentaGlobal,
+                costoTotal: costoTotalVentaGlobal,
+                itemsDesc: descripciones.join(', ')
+            };
+            db.ventas.push(nuevaVenta);
+
+            // Armar interfaz visual de impresión de la boleta
+            document.getElementById('boleta-fecha').innerText = new Date().toLocaleString('es-CL');
+            document.getElementById('boleta-items-rows').innerHTML = rowsHtml;
+            
+            const aplicarIva = document.getElementById('switch-iva').checked;
+            document.getElementById('boleta-subtotal').innerText = `$${subtotalCalculado.toLocaleString('es-CL')}`;
+            
+            if(aplicarIva) {
+                document.getElementById('boleta-iva-row').style.display = 'block';
+                document.getElementById('boleta-iva').innerText = `$${Math.round(subtotalCalculado * 0.19).toLocaleString('es-CL')}`;
+            } else {
+                document.getElementById('boleta-iva-row').style.display = 'none';
+            }
+            document.getElementById('boleta-total').innerText = `$${totalActualVentaGlobal.toLocaleString('es-CL')}`;
+
+            // Guardar cambios en LocalStorage
+            guardarEnLocalStorage();
+
+            // Ejecutar impresión física nativa
+            setTimeout(() => {
+                window.print();
+                // Resetear interfaz de venta
+                document.getElementById('productos-seleccionados-detalle').innerHTML = '';
+                document.getElementById('switch-iva').checked = false;
+                cambiarTab('reportes');
+            }, 300);
+        }
+
+        // Funciones de Respaldo (.JSON) obligatorias
+        function exportarDatos() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `Respaldo_ImpresionesAgus_${new Date().toISOString().split('T')[0]}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importarDatos(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const datosImportados = JSON.parse(e.target.result);
+                    if(datosImportados.productos && datosImportados.ventas) {
+                        db = datosImportados;
+                        guardarEnLocalStorage();
+                        alert('¡Respaldo cargado con éxito para Impresiones Agus!');
+                    } else {
+                        alert('El archivo seleccionado no tiene el formato correcto.');
+                    }
+                } catch (err) {
+                    alert('Error al leer el archivo de copia.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Función del Catálogo en PDF Alternativo
+        function exportarCatalogoPDF() {
+            if(db.productos.length === 0) return alert('No tienes productos para generar un catálogo.');
+            
+            let htmlCatalogo = `
+                <html>
+                <head>
+                    <title>Catálogo Digital - Impresiones Agus</title>
+                    <style>
+                        body { font-family: sans-serif; padding: 20px; color: #333; }
+                        h1 { text-align: center; color: #e53e3e; margin-bottom: 5px; }
+                        .subtitle { text-align: center; font-size: 14px; color: #666; margin-bottom: 30px; }
+                        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+                        .card { border: 1px solid #ddd; padding: 10px; border-radius: 12px; text-align: center; }
+                        .card img { width: 100%; height: 150px; object-cover: cover; border-radius: 8px; }
+                        .price { font-weight: bold; color: #10b981; font-size: 16px; margin-top: 5px; }
+                    </style>
+                </head>
+                <body>
+                    <h1>IMPRESIONES AGUS</h1>
+                    <div class="subtitle">Catálogo de Productos Disponibles<br>Contacto: +56990058748 | Nacimiento</div>
+                    <div class="grid">
+            `;
+
+            db.productos.forEach(p => {
+                htmlCatalogo += `
+                    <div class="card">
+                        <img src="${p.foto1}">
+                        <h4 style="margin: 8px 0 2px 0;">${p.nombre}</h4>
+                        <div class="price">$${p.precio.toLocaleString('es-CL')}</div>
+                    </div>
+                `;
+            });
+
+            htmlCatalogo += `</div></body></html>`;
+
+            const ventanaPrint = window.open('', '_blank');
+            ventanaPrint.document.write(htmlCatalogo);
+            ventanaPrint.document.close();
+            setTimeout(() => { ventanaPrint.print(); }, 500);
+        }
+
+        // Arrancar aplicación por primera vez
+        renderizarTodo();
+    </script>
+</body>
+</html>
